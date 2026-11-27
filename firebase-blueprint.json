@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated operator profile and interface language preference",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "discordId": { "type": "string", "maxLength": 64 },
+        "discordUsername": { "type": "string", "maxLength": 100 },
+        "lang": { "type": "string", "enum": ["ar", "en"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "lang", "createdAt", "updatedAt"]
+    },
+    "GuildConfig": {
+      "title": "GuildConfig",
+      "description": "Discord guild customization for ticket panels, welcome cards, protection, broadcast relay, custom commands, and logs",
+      "type": "object",
+      "properties": {
+        "guildId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "prefix": { "type": "string", "minLength": 1, "maxLength": 10 },
+        "language": { "type": "string", "enum": ["ar", "en"] },
+        "welcomeEnabled": { "type": "boolean" },
+        "welcomeUseEmbed": { "type": "boolean" },
+        "welcomeChannelId": { "type": "string", "maxLength": 64 },
+        "welcomeMessage": { "type": "string", "maxLength": 1000 },
+        "welcomeCard": { "type": "object" },
+        "leaveEnabled": { "type": "boolean" },
+        "leaveChannelId": { "type": "string", "maxLength": 64 },
+        "leaveMessage": { "type": "string", "maxLength": 1000 },
+        "autoRoleId": { "type": "string", "maxLength": 64 },
+        "antiSpamEnabled": { "type": "boolean" },
+        "antiLinksEnabled": { "type": "boolean" },
+        "antiRaidEnabled": { "type": "boolean" },
+        "antiBanEvasionEnabled": { "type": "boolean" },
+        "altAccountMinAgeDays": { "type": "number" },
+        "banEvasionAction": { "type": "string", "enum": ["kick", "ban"] },
+        "antiNukeEnabled": { "type": "boolean" },
+        "antiNukeThreshold": { "type": "number" },
+        "antiNukeWindowSeconds": { "type": "number" },
+        "antiNukeWhitelistIds": { "type": "array" },
+        "maxMentions": { "type": "number" },
+        "blockedWords": { "type": "array" },
+        "punishmentMode": { "type": "string", "enum": ["warn", "mute", "kick", "ban"] },
+        "ticketPanelChannelId": { "type": "string", "maxLength": 64 },
+        "ticketPanelDisplayMode": { "type": "string", "enum": ["buttons", "select_menu"] },
+        "ticketSelectPlaceholder": { "type": "string", "maxLength": 150 },
+        "ticketPanelUseEmbed": { "type": "boolean" },
+        "ticketPanelContentMode": { "type": "string", "enum": ["both", "text", "image"] },
+        "ticketPanelTitle": { "type": "string", "maxLength": 120 },
+        "ticketPanelDescription": { "type": "string", "maxLength": 1500 },
+        "ticketPanelColor": { "type": "string", "maxLength": 16 },
+        "ticketPanelBannerUrl": { "type": "string", "maxLength": 500 },
+        "ticketInsideBannerUrl": { "type": "string", "maxLength": 500 },
+        "ticketWelcomeMessage": { "type": "string", "maxLength": 1500 },
+        "ticketClaimEnabled": { "type": "boolean" },
+        "ticketClaimRoleIds": { "type": "array" },
+        "ticketManageRoleIds": { "type": "array" },
+        "ticketLogChannelId": { "type": "string", "maxLength": 64 },
+        "ticketSections": { "type": "array" },
+        "broadcastRelayEnabled": { "type": "boolean" },
+        "broadcastChannelId": { "type": "string", "maxLength": 64 },
+        "broadcastTargetRoleId": { "type": "string", "maxLength": 64 },
+        "broadcastRelayAsEmbed": { "type": "boolean" },
+        "autoLineEnabled": { "type": "boolean" },
+        "autoLineChannelIds": { "type": "array" },
+        "autoLineImageUrl": { "type": "string", "maxLength": 500 },
+        "autoLineWidth": { "type": "number" },
+        "autoLineHeight": { "type": "number" },
+        "autoReplies": { "type": "array" },
+        "autoRole": { "type": "object" },
+        "tempVoice": { "type": "object" },
+        "colors": { "type": "object" },
+        "membership": { "type": "object" },
+        "levels": { "type": "object" },
+        "credits": { "type": "object" },
+        "say": { "type": "object" },
+        "rulesPanel": { "type": "object" },
+        "logChannelId": { "type": "string", "maxLength": 64 },
+        "webhookAlertUrl": { "type": "string", "maxLength": 300 },
+        "enabledCommands": { "type": "array" },
+        "commandOverrides": { "type": "object" },
+        "customCommands": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["guildId", "name", "ownerUid", "prefix", "language", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Server event log entry for moderation, welcome, tickets, and alerts",
+      "type": "object",
+      "properties": {
+        "guildId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eventType": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "actor": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "target": { "type": "string", "maxLength": 80 },
+        "details": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "severity": { "type": "string", "enum": ["info", "warning", "critical"] },
+        "channel": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["guildId", "ownerUid", "eventType", "actor", "details", "severity", "createdAt"]
+    },
+    "RolePermission": {
+      "title": "RolePermission",
+      "description": "Discord role to dashboard RBAC mapping",
+      "type": "object",
+      "properties": {
+        "guildId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "roleName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "discordRoleId": { "type": "string", "maxLength": 64 },
+        "colorHex": { "type": "string", "maxLength": 16 },
+        "permissions": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["guildId", "ownerUid", "roleName", "permissions", "updatedAt"]
+    },
+    "BroadcastCampaign": {
+      "title": "BroadcastCampaign",
+      "description": "Broadcast announcement record sent via bot",
+      "type": "object",
+      "properties": {
+        "guildId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "targetType": { "type": "string", "enum": ["all", "role", "channel"] },
+        "targetLabel": { "type": "string", "maxLength": 80 },
+        "sentCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["sent", "scheduled", "draft"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["guildId", "ownerUid", "title", "message", "targetType", "sentCount", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and language preferences"
+    },
+    "/guilds/{guildId}": {
+      "schema": { "$ref": "#/entities/GuildConfig" },
+      "description": "Guild bot configuration and ticket panel customization"
+    },
+    "/guilds/{guildId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Audit logs and real-time alerts for the guild"
+    },
+    "/guilds/{guildId}/role_permissions/{roleId}": {
+      "schema": { "$ref": "#/entities/RolePermission" },
+      "description": "Role-based dashboard permissions for the guild"
+    },
+    "/guilds/{guildId}/broadcasts/{broadcastId}": {
+      "schema": { "$ref": "#/entities/BroadcastCampaign" },
+      "description": "Broadcast history and campaigns for the guild"
+    }
+  }
+}

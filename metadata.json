@@ -1,0 +1,6 @@
+{
+  "name": "Mirsah — نظام مِرساة لإدارة بوت ديسكورد",
+  "description": "لوحة تحكم متكاملة واستضافة مباشرة لبوت ديسكورد سستم شامل: التذاكر، الترحيب، الحماية، البرودكاست، السجلات، صلاحيات الرتب، والنسخ الاحتياطي المشفر.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

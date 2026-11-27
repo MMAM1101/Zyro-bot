@@ -1,0 +1,274 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'abdyksa73@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isGuildOwner(guildId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/guilds/$(guildId)) &&
+        get(/databases/$(database)/documents/guilds/$(guildId)).data.ownerUid == request.auth.uid;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'lang', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'discordId', 'discordUsername', 'lang', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.lang in ['ar', 'en']
+        && (!('discordId' in data) || (data.discordId is string && data.discordId.size() <= 64))
+        && (!('discordUsername' in data) || (data.discordUsername is string && data.discordUsername.size() <= 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGuildConfig(data, guildId) {
+      return data.keys().hasAll(['guildId', 'name', 'ownerUid', 'prefix', 'language', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'guildId', 'name', 'ownerUid', 'prefix', 'language',
+          'welcomeEnabled', 'welcomeUseEmbed', 'welcomeChannelId', 'welcomeMessage', 'welcomeCard', 'leaveEnabled', 'leaveChannelId', 'leaveMessage', 'autoRoleId',
+          'antiSpamEnabled', 'antiLinksEnabled', 'antiRaidEnabled', 'antiBanEvasionEnabled', 'altAccountMinAgeDays', 'banEvasionAction', 'antiNukeEnabled', 'antiNukeThreshold', 'antiNukeWindowSeconds', 'antiNukeWhitelistIds', 'maxMentions', 'blockedWords', 'punishmentMode',
+          'ticketPanelChannelId', 'ticketPanelDisplayMode', 'ticketSelectPlaceholder', 'ticketPanelUseEmbed', 'ticketPanelContentMode', 'ticketPanelTitle', 'ticketPanelDescription', 'ticketPanelColor',
+          'ticketPanelBannerUrl', 'ticketInsideBannerUrl', 'ticketWelcomeMessage', 'ticketClaimEnabled', 'ticketClaimRoleIds', 'ticketManageRoleIds', 'ticketLogChannelId', 'ticketSections',
+          'broadcastRelayEnabled', 'broadcastChannelId', 'broadcastTargetRoleId', 'broadcastRelayAsEmbed',
+          'autoLineEnabled', 'autoLineChannelIds', 'autoLineImageUrl', 'autoLineWidth', 'autoLineHeight', 'autoReplies',
+          'autoRole', 'tempVoice', 'colors', 'membership', 'levels', 'credits', 'say', 'rulesPanel',
+          'logChannelId', 'webhookAlertUrl', 'enabledCommands', 'commandOverrides', 'customCommands', 'createdAt', 'updatedAt'
+        ])
+        && data.guildId is string && data.guildId == guildId && data.guildId.size() >= 1 && data.guildId.size() <= 64 && isValidId(data.guildId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.prefix is string && data.prefix.size() >= 1 && data.prefix.size() <= 10
+        && data.language in ['ar', 'en']
+        && (!('welcomeEnabled' in data) || data.welcomeEnabled is bool)
+        && (!('welcomeUseEmbed' in data) || data.welcomeUseEmbed is bool)
+        && (!('welcomeChannelId' in data) || (data.welcomeChannelId is string && data.welcomeChannelId.size() <= 64))
+        && (!('welcomeMessage' in data) || (data.welcomeMessage is string && data.welcomeMessage.size() <= 1000))
+        && (!('welcomeCard' in data) || (data.welcomeCard is map && data.welcomeCard.size() <= 30))
+        && (!('leaveEnabled' in data) || data.leaveEnabled is bool)
+        && (!('leaveChannelId' in data) || (data.leaveChannelId is string && data.leaveChannelId.size() <= 64))
+        && (!('leaveMessage' in data) || (data.leaveMessage is string && data.leaveMessage.size() <= 1000))
+        && (!('autoRoleId' in data) || (data.autoRoleId is string && data.autoRoleId.size() <= 64))
+        && (!('antiSpamEnabled' in data) || data.antiSpamEnabled is bool)
+        && (!('antiLinksEnabled' in data) || data.antiLinksEnabled is bool)
+        && (!('antiRaidEnabled' in data) || data.antiRaidEnabled is bool)
+        && (!('antiBanEvasionEnabled' in data) || data.antiBanEvasionEnabled is bool)
+        && (!('altAccountMinAgeDays' in data) || (data.altAccountMinAgeDays is number && data.altAccountMinAgeDays >= 0 && data.altAccountMinAgeDays <= 365))
+        && (!('banEvasionAction' in data) || data.banEvasionAction in ['kick', 'ban'])
+        && (!('antiNukeEnabled' in data) || data.antiNukeEnabled is bool)
+        && (!('antiNukeThreshold' in data) || (data.antiNukeThreshold is number && data.antiNukeThreshold >= 1 && data.antiNukeThreshold <= 25))
+        && (!('antiNukeWindowSeconds' in data) || (data.antiNukeWindowSeconds is number && data.antiNukeWindowSeconds >= 3 && data.antiNukeWindowSeconds <= 120))
+        && (!('antiNukeWhitelistIds' in data) || (data.antiNukeWhitelistIds is list && data.antiNukeWhitelistIds.size() <= 30 && (data.antiNukeWhitelistIds.size() == 0 || data.antiNukeWhitelistIds[0] is string)))
+        && (!('maxMentions' in data) || (data.maxMentions is number && data.maxMentions >= 1 && data.maxMentions <= 50))
+        && (!('blockedWords' in data) || (data.blockedWords is list && data.blockedWords.size() <= 30 && (data.blockedWords.size() == 0 || data.blockedWords[0] is string)))
+        && (!('punishmentMode' in data) || data.punishmentMode in ['warn', 'mute', 'kick', 'ban'])
+        && (!('ticketPanelChannelId' in data) || (data.ticketPanelChannelId is string && data.ticketPanelChannelId.size() <= 64))
+        && (!('ticketPanelDisplayMode' in data) || data.ticketPanelDisplayMode in ['buttons', 'select_menu'])
+        && (!('ticketSelectPlaceholder' in data) || (data.ticketSelectPlaceholder is string && data.ticketSelectPlaceholder.size() <= 150))
+        && (!('ticketPanelUseEmbed' in data) || data.ticketPanelUseEmbed is bool)
+        && (!('ticketPanelContentMode' in data) || data.ticketPanelContentMode in ['both', 'text', 'image'])
+        && (!('ticketPanelTitle' in data) || (data.ticketPanelTitle is string && data.ticketPanelTitle.size() <= 120))
+        && (!('ticketPanelDescription' in data) || (data.ticketPanelDescription is string && data.ticketPanelDescription.size() <= 1500))
+        && (!('ticketPanelColor' in data) || (data.ticketPanelColor is string && data.ticketPanelColor.size() <= 16))
+        && (!('ticketPanelBannerUrl' in data) || (data.ticketPanelBannerUrl is string && data.ticketPanelBannerUrl.size() <= 500))
+        && (!('ticketInsideBannerUrl' in data) || (data.ticketInsideBannerUrl is string && data.ticketInsideBannerUrl.size() <= 500))
+        && (!('ticketWelcomeMessage' in data) || (data.ticketWelcomeMessage is string && data.ticketWelcomeMessage.size() <= 1500))
+        && (!('ticketClaimEnabled' in data) || data.ticketClaimEnabled is bool)
+        && (!('ticketClaimRoleIds' in data) || (data.ticketClaimRoleIds is list && data.ticketClaimRoleIds.size() <= 30 && (data.ticketClaimRoleIds.size() == 0 || data.ticketClaimRoleIds[0] is string)))
+        && (!('ticketManageRoleIds' in data) || (data.ticketManageRoleIds is list && data.ticketManageRoleIds.size() <= 30 && (data.ticketManageRoleIds.size() == 0 || data.ticketManageRoleIds[0] is string)))
+        && (!('ticketLogChannelId' in data) || (data.ticketLogChannelId is string && data.ticketLogChannelId.size() <= 64))
+        && (!('ticketSections' in data) || (data.ticketSections is list && data.ticketSections.size() <= 10 && (data.ticketSections.size() == 0 || data.ticketSections[0] is map)))
+        && (!('broadcastRelayEnabled' in data) || data.broadcastRelayEnabled is bool)
+        && (!('broadcastChannelId' in data) || (data.broadcastChannelId is string && data.broadcastChannelId.size() <= 64))
+        && (!('broadcastTargetRoleId' in data) || (data.broadcastTargetRoleId is string && data.broadcastTargetRoleId.size() <= 64))
+        && (!('broadcastRelayAsEmbed' in data) || data.broadcastRelayAsEmbed is bool)
+        && (!('autoLineEnabled' in data) || data.autoLineEnabled is bool)
+        && (!('autoLineChannelIds' in data) || (data.autoLineChannelIds is list && data.autoLineChannelIds.size() <= 30 && (data.autoLineChannelIds.size() == 0 || data.autoLineChannelIds[0] is string)))
+        && (!('autoLineImageUrl' in data) || (data.autoLineImageUrl is string && data.autoLineImageUrl.size() <= 500))
+        && (!('autoLineWidth' in data) || (data.autoLineWidth is number && data.autoLineWidth >= 0 && data.autoLineWidth <= 1600))
+        && (!('autoLineHeight' in data) || (data.autoLineHeight is number && data.autoLineHeight >= 0 && data.autoLineHeight <= 1000))
+        && (!('autoReplies' in data) || (data.autoReplies is list && data.autoReplies.size() <= 50 && (data.autoReplies.size() == 0 || data.autoReplies[0] is map)))
+        && (!('autoRole' in data) || (data.autoRole is map && data.autoRole.size() <= 20))
+        && (!('tempVoice' in data) || (data.tempVoice is map && data.tempVoice.size() <= 20))
+        && (!('colors' in data) || (data.colors is map && data.colors.size() <= 15))
+        && (!('membership' in data) || (data.membership is map && data.membership.size() <= 15))
+        && (!('levels' in data) || (data.levels is map && data.levels.size() <= 20))
+        && (!('credits' in data) || (data.credits is map && data.credits.size() <= 20))
+        && (!('say' in data) || (data.say is map && data.say.size() <= 15))
+        && (!('rulesPanel' in data) || (data.rulesPanel is map && data.rulesPanel.size() <= 15))
+        && (!('logChannelId' in data) || (data.logChannelId is string && data.logChannelId.size() <= 64))
+        && (!('webhookAlertUrl' in data) || (data.webhookAlertUrl is string && data.webhookAlertUrl.size() <= 300))
+        && (!('enabledCommands' in data) || (data.enabledCommands is list && data.enabledCommands.size() <= 30 && (data.enabledCommands.size() == 0 || data.enabledCommands[0] is string)))
+        && (!('commandOverrides' in data) || (data.commandOverrides is map && data.commandOverrides.size() <= 20))
+        && (!('customCommands' in data) || (data.customCommands is list && data.customCommands.size() <= 30 && (data.customCommands.size() == 0 || data.customCommands[0] is map)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data, guildId) {
+      return data.keys().hasAll(['guildId', 'ownerUid', 'eventType', 'actor', 'details', 'severity', 'createdAt'])
+        && data.keys().hasOnly(['guildId', 'ownerUid', 'eventType', 'actor', 'target', 'details', 'severity', 'channel', 'createdAt'])
+        && data.guildId is string && data.guildId == guildId && data.guildId.size() <= 64
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.eventType is string && data.eventType.size() >= 1 && data.eventType.size() <= 64
+        && data.actor is string && data.actor.size() >= 1 && data.actor.size() <= 80
+        && (!('target' in data) || (data.target is string && data.target.size() <= 80))
+        && data.details is string && data.details.size() >= 1 && data.details.size() <= 500
+        && data.severity in ['info', 'warning', 'critical']
+        && (!('channel' in data) || (data.channel is string && data.channel.size() <= 64))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRolePermission(data, guildId) {
+      return data.keys().hasAll(['guildId', 'ownerUid', 'roleName', 'permissions', 'updatedAt'])
+        && data.keys().hasOnly(['guildId', 'ownerUid', 'roleName', 'discordRoleId', 'colorHex', 'permissions', 'updatedAt'])
+        && data.guildId is string && data.guildId == guildId && data.guildId.size() <= 64
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.roleName is string && data.roleName.size() >= 1 && data.roleName.size() <= 64
+        && (!('discordRoleId' in data) || (data.discordRoleId is string && data.discordRoleId.size() <= 64))
+        && (!('colorHex' in data) || (data.colorHex is string && data.colorHex.size() <= 16))
+        && data.permissions is list && data.permissions.size() <= 20 && (data.permissions.size() == 0 || data.permissions[0] is string)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBroadcast(data, guildId) {
+      return data.keys().hasAll(['guildId', 'ownerUid', 'title', 'message', 'targetType', 'sentCount', 'status', 'createdAt'])
+        && data.keys().hasOnly(['guildId', 'ownerUid', 'title', 'message', 'targetType', 'targetLabel', 'sentCount', 'status', 'createdAt'])
+        && data.guildId is string && data.guildId == guildId && data.guildId.size() <= 64
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 2000
+        && data.targetType in ['all', 'role', 'channel']
+        && (!('targetLabel' in data) || (data.targetLabel is string && data.targetLabel.size() <= 80))
+        && data.sentCount is number && data.sentCount >= 0
+        && data.status in ['sent', 'scheduled', 'draft']
+        && data.createdAt is timestamp;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow create, update: if isValidId(adminUid) && isBootstrappedAdmin();
+      allow delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isValidId(userId) && isVerified() && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerified() && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'discordId', 'discordUsername', 'lang', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /guilds/{guildId} {
+      allow get: if isValidId(guildId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isValidId(guildId) && isVerified()
+        && isValidGuildConfig(incoming(), guildId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(guildId) && isVerified()
+        && isValidGuildConfig(incoming(), guildId)
+        && (existing().ownerUid == request.auth.uid || isAdmin())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().guildId == existing().guildId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'prefix', 'language',
+          'welcomeEnabled', 'welcomeUseEmbed', 'welcomeChannelId', 'welcomeMessage', 'welcomeCard', 'leaveEnabled', 'leaveChannelId', 'leaveMessage', 'autoRoleId',
+          'antiSpamEnabled', 'antiLinksEnabled', 'antiRaidEnabled', 'antiBanEvasionEnabled', 'altAccountMinAgeDays', 'banEvasionAction', 'antiNukeEnabled', 'antiNukeThreshold', 'antiNukeWindowSeconds', 'antiNukeWhitelistIds', 'maxMentions', 'blockedWords', 'punishmentMode',
+          'ticketPanelChannelId', 'ticketPanelDisplayMode', 'ticketSelectPlaceholder', 'ticketPanelUseEmbed', 'ticketPanelContentMode', 'ticketPanelTitle', 'ticketPanelDescription', 'ticketPanelColor',
+          'ticketPanelBannerUrl', 'ticketInsideBannerUrl', 'ticketWelcomeMessage', 'ticketClaimEnabled', 'ticketClaimRoleIds', 'ticketManageRoleIds', 'ticketLogChannelId', 'ticketSections',
+          'broadcastRelayEnabled', 'broadcastChannelId', 'broadcastTargetRoleId', 'broadcastRelayAsEmbed',
+          'autoLineEnabled', 'autoLineChannelIds', 'autoLineImageUrl', 'autoLineWidth', 'autoLineHeight', 'autoReplies',
+          'autoRole', 'tempVoice', 'colors', 'membership', 'levels', 'credits', 'say', 'rulesPanel',
+          'logChannelId', 'webhookAlertUrl', 'enabledCommands', 'commandOverrides', 'customCommands', 'updatedAt'
+        ]);
+      allow delete: if isValidId(guildId) && isVerified() && (existing().ownerUid == request.auth.uid || isAdmin());
+
+      match /audit_logs/{logId} {
+        allow get: if isValidId(guildId) && isValidId(logId) && (isGuildOwner(guildId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isValidId(guildId) && isValidId(logId) && isVerified()
+          && isValidAuditLog(incoming(), guildId)
+          && incoming().ownerUid == request.auth.uid
+          && (isGuildOwner(guildId) || isAdmin())
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(guildId) && isValidId(logId) && isVerified() && (isGuildOwner(guildId) || isAdmin());
+      }
+
+      match /role_permissions/{roleId} {
+        allow get: if isValidId(guildId) && isValidId(roleId) && (isGuildOwner(guildId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isValidId(guildId) && isValidId(roleId) && isVerified()
+          && isValidRolePermission(incoming(), guildId)
+          && incoming().ownerUid == request.auth.uid
+          && (isGuildOwner(guildId) || isAdmin())
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(guildId) && isValidId(roleId) && isVerified()
+          && isValidRolePermission(incoming(), guildId)
+          && (isGuildOwner(guildId) || isAdmin())
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().guildId == existing().guildId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['roleName', 'discordRoleId', 'colorHex', 'permissions', 'updatedAt']);
+        allow delete: if isValidId(guildId) && isValidId(roleId) && isVerified() && (isGuildOwner(guildId) || isAdmin());
+      }
+
+      match /broadcasts/{broadcastId} {
+        allow get: if isValidId(guildId) && isValidId(broadcastId) && (isGuildOwner(guildId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isValidId(guildId) && isValidId(broadcastId) && isVerified()
+          && isValidBroadcast(incoming(), guildId)
+          && incoming().ownerUid == request.auth.uid
+          && (isGuildOwner(guildId) || isAdmin())
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(guildId) && isValidId(broadcastId) && isVerified() && (isGuildOwner(guildId) || isAdmin());
+      }
+    }
+  }
+}
